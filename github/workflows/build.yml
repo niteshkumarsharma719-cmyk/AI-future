@@ -1,0 +1,56 @@
+
+name: Build AI Future
+
+ on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Extract AI Future
+        run: |
+          unzip -q AI_Future_All_in_One_v0_3.zip -d extracted
+          cp -r extracted/website docs
+          sed -i 's#https://example.com#https://niteshkumarsharma719-cmyk.github.io/AI-future/#' extracted/android-webview/app/src/main/java/com/aifuture/app/MainActivity.kt
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+      
+      -name: Setup Gradle
+        uses:
+gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build APK
+        run: |
+          cd extracted/android-webview
+          gradle assembleDebug
+
+      - name: Save website files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs
+          git commit -m "Publish AI Future website" || true
+          git push
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AI-Future-APK
+          path: extracted/android-webview/app/build/outputs/apk/debug/app-debug.apk
